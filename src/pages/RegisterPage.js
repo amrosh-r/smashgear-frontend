@@ -138,42 +138,10 @@ const RegisterPage = () => {
     }
   };
 
-  const handleDigitChange = (idx, raw) => {
-    const clean = raw.replace(/\D/g, "");
+  const submitOtpCode = async (code) => {
+    if (loading || expiryLeft === 0) return;
     setError("");
 
-    if (clean.length > 1) {
-      const pasted = clean.slice(0, 6).split("");
-      const next = ["", "", "", "", "", ""];
-      pasted.forEach((ch, i) => {
-        next[i] = ch;
-      });
-      setOtpDigits(next);
-      const focusIdx = Math.min(pasted.length, 5);
-      digitRefs.current[focusIdx]?.focus();
-      return;
-    }
-
-    const next = [...otpDigits];
-    next[idx] = clean;
-    setOtpDigits(next);
-
-    if (clean && idx < 5) {
-      digitRefs.current[idx + 1]?.focus();
-    }
-  };
-
-  const handleDigitKeyDown = (idx, e) => {
-    if (e.key === "Backspace" && !otpDigits[idx] && idx > 0) {
-      digitRefs.current[idx - 1]?.focus();
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    const code = otpDigits.join("");
     if (!/^\d{6}$/.test(code)) {
       setError("Enter the complete 6-digit security token.");
       return;
@@ -193,6 +161,52 @@ const RegisterPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDigitChange = (idx, raw) => {
+    const clean = raw.replace(/\D/g, "");
+    setError("");
+
+    if (clean.length > 1) {
+      const pasted = clean.slice(0, 6).split("");
+      const next = ["", "", "", "", "", ""];
+      pasted.forEach((ch, i) => {
+        next[i] = ch;
+      });
+      setOtpDigits(next);
+      const focusIdx = Math.min(pasted.length, 5);
+      digitRefs.current[focusIdx]?.focus();
+
+      const joined = next.join("");
+      if (/^\d{6}$/.test(joined)) {
+        submitOtpCode(joined);
+      }
+      return;
+    }
+
+    const next = [...otpDigits];
+    next[idx] = clean;
+    setOtpDigits(next);
+
+    if (clean && idx < 5) {
+      digitRefs.current[idx + 1]?.focus();
+    }
+
+    const joined = next.join("");
+    if (/^\d{6}$/.test(joined)) {
+      submitOtpCode(joined);
+    }
+  };
+
+  const handleDigitKeyDown = (idx, e) => {
+    if (e.key === "Backspace" && !otpDigits[idx] && idx > 0) {
+      digitRefs.current[idx - 1]?.focus();
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    await submitOtpCode(otpDigits.join(""));
   };
 
   const handleResendOtp = async () => {
